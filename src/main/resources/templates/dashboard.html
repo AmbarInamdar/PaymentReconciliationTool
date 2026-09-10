@@ -1,0 +1,3810 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Reconciliation Dashboard</title>
+
+
+    <!-- =====================================================
+         CSRF TOKEN FOR SPRING SECURITY
+         ===================================================== -->
+
+    <meta name="_csrf"
+          th:content="${_csrf.token}">
+
+    <meta name="_csrf_header"
+          th:content="${_csrf.headerName}">
+
+
+    <!-- =====================================================
+         BOOTSTRAP
+         ===================================================== -->
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+
+    <!-- =====================================================
+         CHART.JS
+         ===================================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+    <!-- =====================================================
+         DASHBOARD CSS
+         ===================================================== -->
+
+    <style>
+
+        body {
+            background: #f4f6f9;
+            font-family: Calibri, Arial, sans-serif;
+        }
+
+
+        /* =====================================================
+           HEADER
+           ===================================================== */
+
+        .dashboard-header {
+            background: #0d6efd;
+            color: white;
+            border-radius: 6px;
+            padding: 22px;
+        }
+
+        .dashboard-header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .dashboard-header p {
+            margin: 5px 0 0;
+        }
+
+
+        /* =====================================================
+           GATEWAY
+           ===================================================== */
+
+        .gateway-badge {
+            display: inline-block;
+            margin-top: 18px;
+            background: #0d6efd;
+            color: white;
+            padding: 7px 14px;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+
+
+        /* =====================================================
+           FILTER
+           ===================================================== */
+
+        .filter-card {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+
+        /* =====================================================
+           KPI CARDS
+           ===================================================== */
+
+        .kpi-card {
+            background: white;
+            border-radius: 8px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            height: 100%;
+        }
+
+        .kpi-title {
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        .kpi-value {
+            font-size: 25px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .matched {
+            color: #198754;
+        }
+
+        .missing {
+            color: #dc3545;
+        }
+
+        .status-mismatch {
+            color: #fd7e14;
+        }
+
+        .amount-mismatch {
+            color: #6f42c1;
+        }
+
+
+        /* =====================================================
+           CHARTS
+           ===================================================== */
+
+        .chart-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #dee2e6;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .chart-body {
+            padding: 15px;
+            height: 330px;
+        }
+
+
+        /* =====================================================
+           EXCEPTION SECTION
+           ===================================================== */
+
+        .exception-section {
+            margin-top: 18px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .exception-header {
+            background: #212529;
+            color: white;
+            padding: 12px 14px;
+        }
+
+        .exception-header h5 {
+            margin: 0;
+        }
+
+        .exception-header small {
+            color: #ced4da;
+        }
+
+        .exception-count {
+            background: white;
+            color: #212529;
+            padding: 4px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .exception-filters {
+            padding: 12px 14px 4px;
+        }
+
+        .exception-table-container {
+            padding: 0 14px 14px;
+            max-height: 420px;
+            overflow: auto;
+        }
+
+        .exception-table {
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .exception-table th {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            z-index: 2;
+        }
+
+
+        /* =====================================================
+           STATUS BADGES
+           ===================================================== */
+
+        .status-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 7px;
+            border-radius: 5px;
+        }
+
+        .badge-missing {
+            background: #dc3545;
+            color: white;
+        }
+
+        .badge-status {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .badge-amount {
+            background: #0d6efd;
+            color: white;
+        }
+
+
+        /* =====================================================
+           INVESTIGATION BUTTON
+           ===================================================== */
+
+        .investigate-btn {
+            font-size: 11px;
+            padding: 4px 9px;
+        }
+
+
+        /* =====================================================
+           INVESTIGATION MODAL
+           ===================================================== */
+
+        .investigation-label {
+            color: #6c757d;
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+
+        .investigation-value {
+            font-weight: 600;
+            font-size: 14px;
+            word-break: break-word;
+        }
+
+        .investigation-panel {
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            height: 100%;
+        }
+
+        .investigation-panel h6 {
+            font-weight: 700;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+        }
+
+        .result-banner {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .remark-box {
+            background: #f8f9fa;
+            border-left: 4px solid #0d6efd;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="container-fluid p-3">
+
+
+    <!-- =====================================================
+         DASHBOARD HEADER
+         ===================================================== -->
+
+    <div class="dashboard-header">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+            <div>
+
+                <h1>
+                    Payment Reconciliation Dashboard
+                </h1>
+
+                <p>
+                    Reconciliation Monitoring &amp; Analysis
+                </p>
+
+            </div>
+
+
+            <!-- HEADER ACTIONS -->
+
+            <div class="d-flex align-items-center gap-2">
+
+
+                <!-- Upload & Reconcile -->
+
+                <a href="/upload"
+                   class="btn btn-light">
+
+                    Upload &amp; Reconcile
+
+                </a>
+
+
+                <!-- Audit Logs -->
+
+                <a href="/audit-logs"
+                   class="btn btn-warning">
+
+                    Audit Logs
+
+                </a>
+
+
+                <!-- Logout -->
+
+                <form th:action="@{/logout}"
+                      method="post"
+                      class="m-0">
+
+                    <button type="submit"
+                            class="btn btn-danger">
+
+                        Logout
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         GATEWAY
+         ===================================================== -->
+
+    <div>
+
+        <span class="gateway-badge">
+
+            Gateway:
+
+            <span th:text="${gateway}">
+                ICICI_VIZPAY
+            </span>
+
+        </span>
+
+    </div>
+
+
+    <!-- =====================================================
+         DATE FILTER
+         ===================================================== -->
+
+    <div class="filter-card">
+
+        <div class="row align-items-end">
+
+
+            <div class="col-md-4">
+
+                <label for="fromDate"
+                       class="form-label">
+
+                    From Date
+
+                </label>
+
+                <input type="date"
+                       id="fromDate"
+                       class="form-control">
+
+            </div>
+
+
+            <div class="col-md-4">
+
+                <label for="toDate"
+                       class="form-label">
+
+                    To Date
+
+                </label>
+
+                <input type="date"
+                       id="toDate"
+                       class="form-control">
+
+            </div>
+
+
+            <div class="col-md-4">
+
+                <button type="button"
+                        class="btn btn-primary"
+                        onclick="applyExceptionFilter()">
+
+                    Apply Filter
+
+                </button>
+
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        onclick="resetExceptionFilter()">
+
+                    Reset
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         KPI CARDS
+         ===================================================== -->
+
+    <div class="row g-3 mt-1">
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Application Records
+                </div>
+
+                <div class="kpi-value"
+                     th:text="${summary.totalApplicationRecords}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Gateway Records
+                </div>
+
+                <div class="kpi-value"
+                     th:text="${summary.totalGatewayRecords}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Matched
+                </div>
+
+                <div class="kpi-value matched"
+                     th:text="${summary.matched}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Missing in Gateway
+                </div>
+
+                <div class="kpi-value missing"
+                     th:text="${summary.missingInGateway}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Status Mismatch
+                </div>
+
+                <div class="kpi-value status-mismatch"
+                     th:text="${summary.statusMismatch}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <div class="kpi-card">
+
+                <div class="kpi-title">
+                    Amount Mismatch
+                </div>
+
+                <div class="kpi-value amount-mismatch"
+                     th:text="${summary.amountMismatch}">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         CHARTS
+         ===================================================== -->
+
+    <div class="row g-3 mt-1">
+
+
+        <div class="col-md-6">
+
+            <div class="chart-card">
+
+                <div class="chart-header">
+                    Reconciliation Status
+                </div>
+
+                <div class="chart-body">
+
+                    <canvas id="statusChart"
+                            aria-label="Reconciliation Status Chart">
+                    </canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6">
+
+            <div class="chart-card">
+
+                <div class="chart-header">
+                    Application vs Gateway
+                </div>
+
+                <div class="chart-body">
+
+                    <canvas id="comparisonChart"
+                            aria-label="Application versus Gateway Chart">
+                    </canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         EXCEPTION INVESTIGATION
+         ===================================================== -->
+
+    <div class="exception-section">
+
+
+        <!-- HEADER -->
+
+        <div class="exception-header">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <h5>
+                        Exception Investigation
+                    </h5>
+
+                    <small>
+                        Transactions requiring further investigation
+                    </small>
+
+                </div>
+
+
+                <span class="exception-count">
+
+                    Exceptions:
+                    <span id="exceptionCount">0</span>
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- FILTERS -->
+
+        <div class="exception-filters">
+
+            <button type="button"
+                    class="btn btn-sm btn-dark"
+                    onclick="filterExceptions('ALL')">
+
+                All Exceptions
+
+            </button>
+
+
+            <button type="button"
+                    class="btn btn-sm btn-danger"
+                    onclick="filterExceptions('MISSING_IN_GATEWAY')">
+
+                Missing in Gateway
+
+            </button>
+
+
+            <button type="button"
+                    class="btn btn-sm btn-warning"
+                    onclick="filterExceptions('STATUS_MISMATCH')">
+
+                Status Mismatch
+
+            </button>
+
+
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    onclick="filterExceptions('AMOUNT_MISMATCH')">
+
+                Amount Mismatch
+
+            </button>
+
+            <button type="button"
+                    class="btn btn-sm btn-success"
+                    onclick="openMatchedEntries()">
+
+                Matched Entries
+                (<span th:text="${summary.matched}">0</span>)
+
+            </button>
+
+        </div>
+
+        <!-- =========================================================
+        EXCEPTION SEARCH
+        ========================================================= -->
+
+        <div class="row g-2 align-items-end mb-3">
+
+            <div class="col-md-6">
+
+                <label for="exceptionSearch"
+                       class="form-label mb-1">
+
+                    Search Exceptions
+
+                </label>
+
+                <input type="text"
+                       id="exceptionSearch"
+                       class="form-control"
+                       placeholder="Search by Reconciliation Key, Service Name, Consumer No. / Property No., Consumer Name, Flat No., Status or Remarks..."
+                       onkeyup="searchExceptions()">
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <label for="exceptionFromDate"
+                       class="form-label mb-1">
+
+                    From Date
+
+                </label>
+
+                <input type="date"
+                       id="exceptionFromDate"
+                       class="form-control"
+                       onchange="searchExceptions()">
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <label for="exceptionToDate"
+                       class="form-label mb-1">
+
+                    To Date
+
+                </label>
+
+                <input type="date"
+                       id="exceptionToDate"
+                       class="form-control"
+                       onchange="searchExceptions()">
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <button type="button"
+                        class="btn btn-outline-secondary w-100"
+                        onclick="resetExceptionSearch()">
+
+                    Reset
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="mb-2">
+
+            <small class="text-muted">
+
+                Showing
+                <strong id="exceptionVisibleCount">0</strong>
+                exception(s)
+
+            </small>
+
+        </div>
+
+
+        <!-- =================================================
+             EXCEPTION TABLE
+             ================================================= -->
+
+        <div class="exception-table-container">
+
+            <table class="table table-bordered table-hover exception-table">
+
+                <thead>
+
+                <tr>
+
+                    <th>Sr. No.</th>
+
+                    <th>Reconciliation Key</th>
+
+                    <th>Service Name</th>
+
+                    <th>Consumer No. / Property No.</th>
+
+                    <th>Consumer Name</th>
+
+                    <th>Flat No.</th>
+
+                    <th>Application Date</th>
+
+                    <th>Gateway Date</th>
+
+                    <th>Application Amount</th>
+
+                    <th>Gateway Amount</th>
+
+                    <th>Application Status</th>
+
+                    <th>Gateway Status</th>
+
+                    <th>Result</th>
+
+                    <th>Remarks</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+                </thead>
+
+
+                <tbody id="exceptionTableBody">
+
+
+                <tr th:each="record,stat : ${records}"
+                    th:if="${record.status != null and record.status.name() != 'MATCHED'}"
+                    class="exception-row"
+
+                    th:data-result="${record.status != null ? record.status.name() : ''}"
+
+                    th:data-key="${record.reconciliationKey}"
+
+                    th:data-service-name="${record.applicationRecord != null ? record.applicationRecord.serviceName : ''}"
+
+                    th:data-consumer-id="${record.applicationRecord != null ? record.applicationRecord.consumerId : ''}"
+
+                    th:data-consumer-name="${record.applicationRecord != null ? record.applicationRecord.consumerName : ''}"
+
+                    th:data-flat-no="${record.applicationRecord != null ? record.applicationRecord.flatNo : ''}"
+
+                    th:data-app-date="${record.applicationRecord != null ? record.applicationRecord.transactionDate : ''}"
+
+                    th:data-gateway-date="${record.gatewayRecord != null ? record.gatewayRecord.transactionDate : ''}"
+
+                    th:data-app-status="${record.applicationRecord != null ? record.applicationRecord.status : ''}"
+
+                    th:data-gateway-status="${record.gatewayRecord != null ? record.gatewayRecord.status : ''}"
+
+                    th:data-remarks="${record.remarks != null ? record.remarks : ''}">
+
+
+                    <!-- SR NO -->
+
+                    <td th:text="${stat.count}">
+                    1
+                    </td>
+
+
+                    <!-- RECONCILIATION KEY -->
+
+                    <td>
+
+                    <strong th:text="${record.reconciliationKey}">
+                        -
+                    </strong>
+
+                    </td>
+
+
+                    <!-- SERVICE NAME -->
+
+                    <td>
+
+                        <span th:if="${record.applicationRecord != null
+                                      and record.applicationRecord.serviceName != null
+                                      and !#strings.isEmpty(record.applicationRecord.serviceName)}"
+
+                              th:text="${record.applicationRecord.serviceName}">
+
+                            -
+
+                        </span>
+
+
+                        <span th:if="${record.applicationRecord == null
+                                      or record.applicationRecord.serviceName == null
+                                      or #strings.isEmpty(record.applicationRecord.serviceName)}">
+
+                            -
+
+                        </span>
+
+                    </td>
+
+
+                    <!-- CONSUMER / PROPERTY NUMBER -->
+
+                    <td>
+
+                        <span th:if="${record.applicationRecord != null
+                                      and record.applicationRecord.consumerId != null
+                                      and !#strings.isEmpty(record.applicationRecord.consumerId)}"
+
+                              th:text="${record.applicationRecord.consumerId}">
+
+                            -
+
+                        </span>
+
+
+                        <span th:if="${record.applicationRecord == null
+                                      or record.applicationRecord.consumerId == null
+                                      or #strings.isEmpty(record.applicationRecord.consumerId)}">
+
+                            -
+
+                        </span>
+
+                    </td>
+
+
+                    <!-- CONSUMER NAME -->
+
+                    <td>
+
+                        <span th:if="${record.applicationRecord != null
+                                      and record.applicationRecord.consumerName != null
+                                      and !#strings.isEmpty(record.applicationRecord.consumerName)}"
+
+                              th:text="${record.applicationRecord.consumerName}">
+
+                            -
+
+                        </span>
+
+
+                    <span th:if="${record.applicationRecord == null
+                                      or record.applicationRecord.consumerName == null
+                                      or #strings.isEmpty(record.applicationRecord.consumerName)}">
+
+                            -
+
+                        </span>
+
+                </td>
+
+
+                <!-- FLAT NUMBER -->
+
+                <td>
+
+                        <span th:if="${record.applicationRecord != null
+                                      and record.applicationRecord.flatNo != null
+                                      and !#strings.isEmpty(record.applicationRecord.flatNo)}"
+
+                              th:text="${record.applicationRecord.flatNo}">
+
+                            -
+
+                        </span>
+
+
+                    <span th:if="${record.applicationRecord == null
+                                      or record.applicationRecord.flatNo == null
+                                      or #strings.isEmpty(record.applicationRecord.flatNo)}">
+
+                            -
+
+                        </span>
+
+                </td>
+
+
+                <!-- APPLICATION DATE -->
+
+                <td th:text="${record.applicationRecord != null
+                                  ? record.applicationRecord.transactionDate
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- GATEWAY DATE -->
+
+                <td th:text="${record.gatewayRecord != null
+                                  ? record.gatewayRecord.transactionDate
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- APPLICATION AMOUNT -->
+
+                <td th:text="${record.applicationRecord != null
+                                  ? record.applicationRecord.amount
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- GATEWAY AMOUNT -->
+
+                <td th:text="${record.gatewayRecord != null
+                                  ? record.gatewayRecord.amount
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- APPLICATION STATUS -->
+
+                <td th:text="${record.applicationRecord != null
+                                  ? record.applicationRecord.status
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- GATEWAY STATUS -->
+
+                <td th:text="${record.gatewayRecord != null
+                                  ? record.gatewayRecord.status
+                                  : '-'}">
+
+                    -
+
+                </td>
+
+
+                <!-- RESULT -->
+
+                <td>
+
+
+                        <span th:if="${record.status != null
+                                      and record.status.name() == 'MISSING_IN_GATEWAY'}"
+
+                              class="status-badge badge-missing">
+
+                            MISSING_IN_GATEWAY
+
+                        </span>
+
+
+                    <span th:if="${record.status != null
+                                      and record.status.name() == 'STATUS_MISMATCH'}"
+
+                          class="status-badge badge-status">
+
+                            STATUS_MISMATCH
+
+                        </span>
+
+
+                    <span th:if="${record.status != null
+                                      and record.status.name() == 'AMOUNT_MISMATCH'}"
+
+                          class="status-badge badge-amount">
+
+                            AMOUNT_MISMATCH
+
+                        </span>
+
+
+                    <span th:if="${record.status != null
+                                      and record.status.name() != 'MISSING_IN_GATEWAY'
+                                      and record.status.name() != 'STATUS_MISMATCH'
+                                      and record.status.name() != 'AMOUNT_MISMATCH'}"
+
+                          class="status-badge badge-status"
+
+                          th:text="${record.status.name()}">
+
+                            EXCEPTION
+
+                        </span>
+
+                </td>
+
+
+                <!-- REMARKS -->
+
+                <td>
+
+                        <span th:if="${record.remarks != null
+                                      and !#strings.isEmpty(record.remarks)}"
+
+                              th:text="${record.remarks}">
+
+                            Requires investigation.
+
+                        </span>
+
+
+                    <span th:if="${record.remarks == null
+                                      or #strings.isEmpty(record.remarks)}">
+
+                            Requires investigation.
+
+                        </span>
+
+                </td>
+
+
+                <!-- INVESTIGATE -->
+
+                <td>
+
+                    <button type="button"
+
+                            class="btn btn-outline-primary investigate-btn"
+
+                            onclick="openInvestigation(this)">
+
+                        Investigate
+
+                    </button>
+
+                </td>
+
+                </tr>
+
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         RECONCILIATION REPORT
+         ===================================================== -->
+
+    <div class="chart-card mt-3 mb-3">
+
+        <div class="p-3">
+
+            <div class="d-flex justify-content-between align-items-center">
+
+                <div>
+
+                    <h5>
+                        Reconciliation Report
+                    </h5>
+
+                    <small class="text-muted">
+                        Excel report generated successfully.
+                    </small>
+
+                </div>
+
+
+                <a th:if="${reportFileName != null}"
+
+                   th:href="@{/download-report(file=${reportFileName})}"
+
+                   class="btn btn-success">
+
+                    Download Excel Report
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<!-- =========================================================
+     INVESTIGATION MODAL
+     ========================================================= -->
+
+<div class="modal fade"
+
+     id="investigationModal"
+
+     tabindex="-1"
+
+     aria-labelledby="investigationModalLabel"
+
+     aria-hidden="true">
+
+
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+
+
+        <div class="modal-content">
+
+
+            <!-- =================================================
+                 MODAL HEADER
+                 ================================================= -->
+
+            <div class="modal-header">
+
+                <h5 class="modal-title"
+                    id="investigationModalLabel">
+
+                    Exception Investigation
+
+                </h5>
+
+
+                <button type="button"
+
+                        class="btn-close"
+
+                        data-bs-dismiss="modal"
+
+                        aria-label="Close">
+
+                </button>
+
+            </div>
+
+
+            <!-- =================================================
+                 MODAL BODY
+                 ================================================= -->
+
+            <div class="modal-body">
+
+
+                <!-- RESULT -->
+
+                <div id="modalResultBanner"
+
+                     class="result-banner alert alert-secondary">
+
+                    <strong>
+                        Reconciliation Result:
+                    </strong>
+
+                    <span id="modalResult">
+                        -
+                    </span>
+
+                </div>
+
+
+                <!-- RECONCILIATION KEY -->
+
+                <div class="mb-3">
+
+                    <div class="investigation-label">
+                        Reconciliation Key
+                    </div>
+
+                    <div id="modalKey"
+                         class="investigation-value">
+
+                        -
+
+                    </div>
+
+                </div>
+
+
+                <div class="row g-3">
+
+
+                    <!-- =================================================
+                         APPLICATION TRANSACTION
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <div class="investigation-panel">
+
+                            <h6>
+                                Application Transaction
+                            </h6>
+
+
+                            <div class="row g-3">
+
+
+                                <!-- SERVICE NAME -->
+
+                                <div class="col-md-12">
+
+                                    <div class="investigation-label">
+
+                                        Service Name
+
+                                    </div>
+
+                                    <div id="modalServiceName"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- CONSUMER / PROPERTY NO -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Consumer No. / Property No.
+
+                                    </div>
+
+                                    <div id="modalConsumerId"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- CONSUMER NAME -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Consumer Name
+
+                                    </div>
+
+                                    <div id="modalConsumerName"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- FLAT NO -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Flat No.
+
+                                    </div>
+
+                                    <div id="modalFlatNo"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- TRANSACTION DATE -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Transaction Date
+
+                                    </div>
+
+                                    <div id="modalAppDate"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- TRANSACTION ID -->
+
+                                <div class="col-md-12">
+
+                                    <div class="investigation-label">
+
+                                        Transaction ID
+
+                                    </div>
+
+                                    <div id="modalAppTransactionId"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- AMOUNT -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Amount
+
+                                    </div>
+
+                                    <div id="modalAppAmount"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- STATUS -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Status
+
+                                    </div>
+
+                                    <div id="modalAppStatus"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         GATEWAY TRANSACTION
+                         ================================================= -->
+
+                    <div class="col-md-6">
+
+                        <div class="investigation-panel">
+
+                            <h6>
+                                Gateway Transaction
+                            </h6>
+
+
+                            <div class="row g-3">
+
+
+                                <!-- TRANSACTION DATE -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Transaction Date
+
+                                    </div>
+
+                                    <div id="modalGatewayDate"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- AMOUNT -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Amount
+
+                                    </div>
+
+                                    <div id="modalGatewayAmount"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+
+                                <!-- STATUS -->
+
+                                <div class="col-md-6">
+
+                                    <div class="investigation-label">
+
+                                        Status
+
+                                    </div>
+
+                                    <div id="modalGatewayStatus"
+                                         class="investigation-value">
+
+                                        -
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     REMARKS
+                     ================================================= -->
+
+                <div class="remark-box">
+
+                    <strong>
+                        Investigation Remarks
+                    </strong>
+
+                    <div id="modalRemarks"
+                         class="mt-1">
+
+                        -
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 MODAL FOOTER
+                 ================================================= -->
+
+            <div class="modal-footer">
+
+                <button type="button"
+
+                        class="btn btn-secondary"
+
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- =========================================================
+     MATCHED ENTRIES MODAL
+     ========================================================= -->
+
+<div class="modal fade"
+     id="matchedEntriesModal"
+     tabindex="-1"
+     aria-labelledby="matchedEntriesModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-fullscreen-xl-down modal-xl">
+
+        <div class="modal-content">
+
+            <!-- HEADER -->
+
+            <div class="modal-header bg-success text-white">
+
+                <div>
+
+                    <h5 class="modal-title"
+                        id="matchedEntriesModalLabel">
+
+                        Matched Transactions
+
+                    </h5>
+
+                    <small>
+
+                        Successfully reconciled transactions
+
+                    </small>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+
+                </button>
+
+            </div>
+
+
+            <!-- BODY -->
+
+            <div class="modal-body">
+
+
+                <!-- SUMMARY -->
+
+                <div class="alert alert-success d-flex justify-content-between align-items-center">
+
+                    <strong>
+
+                        Total Matched Entries:
+                        <span th:text="${summary.matched}">
+                        0
+                        </span>
+
+                        |
+
+                        Showing:
+                        <span id="matchedVisibleCount">
+                        0
+                        </span>
+
+                    </strong>
+
+                </div>
+
+
+                <!-- SEARCH -->
+
+                <div class="row g-2 mb-3">
+
+                    <div class="col-md-4">
+
+                        <label for="matchedSearch"
+                               class="form-label">
+
+                            Search
+
+                        </label>
+
+                        <input type="text"
+                               id="matchedSearch"
+                               class="form-control"
+                               placeholder="Search key, consumer/property no., name or service..."
+                               onkeyup="searchMatchedEntries()">
+
+                    </div>
+
+
+                    <div class="col-md-3">
+
+                        <label for="matchedFromDate"
+                               class="form-label">
+
+                            From Date
+
+                        </label>
+
+                        <input type="date"
+                               id="matchedFromDate"
+                               class="form-control">
+
+                    </div>
+
+
+                    <div class="col-md-3">
+
+                        <label for="matchedToDate"
+                               class="form-label">
+
+                            To Date
+
+                        </label>
+
+                        <input type="date"
+                               id="matchedToDate"
+                               class="form-control">
+
+                    </div>
+
+
+                    <div class="col-md-2 d-flex align-items-end">
+
+                        <button type="button"
+                                class="btn btn-outline-secondary w-100"
+                                onclick="resetMatchedSearch()">
+
+                            Reset
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- TABLE -->
+
+                <div class="table-responsive"
+                     style="max-height: 550px; overflow-y: auto;">
+
+                    <table class="table table-bordered table-hover table-sm">
+
+                        <thead class="table-light sticky-top">
+
+                        <tr>
+
+                            <th>Sr. No.</th>
+
+                            <th>Reconciliation Key</th>
+
+                            <th>Service Name</th>
+
+                            <th>Consumer No. / Property No.</th>
+
+                            <th>Consumer Name</th>
+
+                            <th>Flat No.</th>
+
+                            <th>Application Date</th>
+
+                            <th>Gateway Date</th>
+
+                            <th>Application Amount</th>
+
+                            <th>Gateway Amount</th>
+
+                            <th>Application Status</th>
+
+                            <th>Gateway Status</th>
+
+                            <th>Result</th>
+
+                        </tr>
+
+                        </thead>
+
+
+                        <tbody id="matchedEntriesBody">
+
+
+                        <tr th:each="record,stat : ${records}"
+
+                            th:if="${record.status != null and record.status.name() == 'MATCHED'}"
+
+                            class="matched-entry-row"
+
+                            th:data-key="${record.reconciliationKey}"
+
+                            th:data-service-name="${record.applicationRecord != null ? record.applicationRecord.serviceName : ''}"
+
+                            th:data-consumer-id="${record.applicationRecord != null ? record.applicationRecord.consumerId : ''}"
+
+                            th:data-consumer-name="${record.applicationRecord != null ? record.applicationRecord.consumerName : ''}"
+
+                            th:data-flat-no="${record.applicationRecord != null ? record.applicationRecord.flatNo : ''}"
+
+                            th:data-app-date="${record.applicationRecord != null ? record.applicationRecord.transactionDate : ''}">
+
+
+                            <!-- SR NO -->
+
+                            <td th:text="${stat.count}">
+                                1
+                            </td>
+
+
+                            <!-- RECONCILIATION KEY -->
+
+                            <td>
+
+                                <strong th:text="${record.reconciliationKey}">
+                                    -
+                                </strong>
+
+                            </td>
+
+
+                            <!-- SERVICE NAME -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.serviceName
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- CONSUMER / PROPERTY NO -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.consumerId
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- CONSUMER NAME -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.consumerName
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- FLAT NO -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.flatNo
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- APPLICATION DATE -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.transactionDate
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- GATEWAY DATE -->
+
+                            <td th:text="${record.gatewayRecord != null
+                                         ? record.gatewayRecord.transactionDate
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- APPLICATION AMOUNT -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.amount
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- GATEWAY AMOUNT -->
+
+                            <td th:text="${record.gatewayRecord != null
+                                         ? record.gatewayRecord.amount
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- APPLICATION STATUS -->
+
+                            <td th:text="${record.applicationRecord != null
+                                         ? record.applicationRecord.status
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- GATEWAY STATUS -->
+
+                            <td th:text="${record.gatewayRecord != null
+                                         ? record.gatewayRecord.status
+                                         : '-'}">
+
+                                -
+
+                            </td>
+
+
+                            <!-- RESULT -->
+
+                            <td>
+
+                                <span class="badge bg-success">
+
+                                    MATCHED
+
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- FOOTER -->
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- =========================================================
+     BOOTSTRAP JAVASCRIPT
+     ========================================================= -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+
+<!-- =========================================================
+     DASHBOARD JAVASCRIPT
+     ========================================================= -->
+
+<script th:inline="javascript">
+
+
+    /* =========================================================
+       THYMELEAF DATA
+       ========================================================= */
+
+    const matched =
+        /*[[${summary.matched}]]*/ 0;
+
+
+    const missingInGateway =
+        /*[[${summary.missingInGateway}]]*/ 0;
+
+
+    const statusMismatch =
+        /*[[${summary.statusMismatch}]]*/ 0;
+
+
+    const amountMismatch =
+        /*[[${summary.amountMismatch}]]*/ 0;
+
+
+    const totalApplicationRecords =
+        /*[[${summary.totalApplicationRecords}]]*/ 0;
+
+
+    const totalGatewayRecords =
+        /*[[${summary.totalGatewayRecords}]]*/ 0;
+
+
+    /* =========================================================
+       GLOBAL FILTER
+       ========================================================= */
+
+    let currentExceptionFilter = "ALL";
+
+
+    /* =========================================================
+       FILTER EXCEPTIONS
+       ========================================================= */
+
+    function filterExceptions(type) {
+
+        currentExceptionFilter = type;
+
+
+        const rows =
+            document.querySelectorAll(".exception-row");
+
+
+        let visibleCount = 0;
+
+
+        rows.forEach(function(row) {
+
+            const result =
+                row.getAttribute("data-result");
+
+
+            if (
+                type === "ALL"
+                || result === type
+            ) {
+
+                row.style.display = "";
+
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+
+        const countElement =
+            document.getElementById(
+                "exceptionCount"
+            );
+
+
+        if (countElement) {
+
+            countElement.innerText =
+                visibleCount;
+
+        }
+
+        searchExceptions();
+
+    }
+
+
+    /* =========================================================
+       DATE + TYPE FILTER
+       ========================================================= */
+
+    function applyExceptionFilter() {
+
+        const fromDateValue =
+            document.getElementById(
+                "fromDate"
+            ).value;
+
+
+        const toDateValue =
+            document.getElementById(
+                "toDate"
+            ).value;
+
+
+        let fromDate = null;
+
+        let toDate = null;
+
+
+        if (fromDateValue) {
+
+            fromDate =
+                new Date(fromDateValue);
+
+
+            fromDate.setHours(
+                0,
+                0,
+                0,
+                0
+            );
+
+        }
+
+
+        if (toDateValue) {
+
+            toDate =
+                new Date(toDateValue);
+
+
+            toDate.setHours(
+                23,
+                59,
+                59,
+                999
+            );
+
+        }
+
+
+        const rows =
+            document.querySelectorAll(
+                ".exception-row"
+            );
+
+
+        let visibleCount = 0;
+
+
+        rows.forEach(function(row) {
+
+            const result =
+                row.getAttribute(
+                    "data-result"
+                );
+
+
+            const appDateValue =
+                row.getAttribute(
+                    "data-app-date"
+                );
+
+
+            const typeMatches =
+                currentExceptionFilter === "ALL"
+                || result === currentExceptionFilter;
+
+
+            if (!typeMatches) {
+
+                row.style.display = "none";
+
+                return;
+
+            }
+
+
+            let dateMatches = true;
+
+
+            if (appDateValue) {
+
+                const transactionDate =
+                    convertToDate(
+                        appDateValue
+                    );
+
+
+                if (
+                    fromDate !== null
+                    && transactionDate < fromDate
+                ) {
+
+                    dateMatches = false;
+
+                }
+
+
+                if (
+                    toDate !== null
+                    && transactionDate > toDate
+                ) {
+
+                    dateMatches = false;
+
+                }
+
+            }
+
+
+            if (dateMatches) {
+
+                row.style.display = "";
+
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+
+        const countElement =
+            document.getElementById(
+                "exceptionCount"
+            );
+
+
+        if (countElement) {
+
+            countElement.innerText =
+                visibleCount;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       RESET FILTER
+       ========================================================= */
+
+    function resetExceptionFilter() {
+
+        document.getElementById(
+            "fromDate"
+        ).value = "";
+
+
+        document.getElementById(
+            "toDate"
+        ).value = "";
+
+
+        currentExceptionFilter = "ALL";
+
+
+        filterExceptions("ALL");
+
+    }
+
+
+    /* =========================================================
+       DATE CONVERSION
+       ========================================================= */
+
+    function convertToDate(value) {
+
+        if (!value) {
+
+            return new Date(
+                1900,
+                0,
+                1
+            );
+
+        }
+
+
+        value = value.trim();
+
+
+        if (value.includes("/")) {
+
+            const parts =
+                value.split("/");
+
+
+            if (parts.length === 3) {
+
+                return new Date(
+                    parseInt(parts[2], 10),
+                    parseInt(parts[1], 10) - 1,
+                    parseInt(parts[0], 10)
+                );
+
+            }
+
+        }
+
+
+        if (value.includes("-")) {
+
+            const parts =
+                value.split("-");
+
+
+            if (parts.length === 3) {
+
+
+                if (parts[0].length === 4) {
+
+                    return new Date(
+                        parseInt(parts[0], 10),
+                        parseInt(parts[1], 10) - 1,
+                        parseInt(parts[2], 10)
+                    );
+
+                }
+
+
+                return new Date(
+                    parseInt(parts[2], 10),
+                    parseInt(parts[1], 10) - 1,
+                    parseInt(parts[0], 10)
+                );
+
+            }
+
+        }
+
+
+        return new Date(value);
+
+    }
+
+
+    /* =========================================================
+       EXCEPTION INVESTIGATION AUDIT
+       ========================================================= */
+
+    function logExceptionInvestigation(
+        reconciliationKey,
+        result
+    ) {
+
+        const csrfTokenElement =
+            document.querySelector(
+                'meta[name="_csrf"]'
+            );
+
+
+        const csrfHeaderElement =
+            document.querySelector(
+                'meta[name="_csrf_header"]'
+            );
+
+
+        if (
+            !csrfTokenElement
+            || !csrfHeaderElement
+        ) {
+
+            console.error(
+                "Spring Security CSRF token was not found."
+            );
+
+            return;
+
+        }
+
+
+        const csrfToken =
+            csrfTokenElement.getAttribute(
+                "content"
+            );
+
+
+        const csrfHeader =
+            csrfHeaderElement.getAttribute(
+                "content"
+            );
+
+
+        const formData =
+            new URLSearchParams();
+
+
+        formData.append(
+            "reconciliationKey",
+            reconciliationKey || ""
+        );
+
+
+        formData.append(
+            "result",
+            result || ""
+        );
+
+
+        fetch(
+            "/audit/exception",
+            {
+                method: "POST",
+
+                headers: {
+
+                    "Content-Type":
+                        "application/x-www-form-urlencoded;charset=UTF-8",
+
+                    [csrfHeader]:
+                    csrfToken
+
+                },
+
+                body:
+                    formData.toString()
+
+            }
+        )
+            .then(function(response) {
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Audit request failed. HTTP "
+                        + response.status
+                    );
+
+                }
+
+                return response.text();
+
+            })
+            .then(function() {
+
+                console.log(
+                    "Exception investigation audit logged successfully."
+                );
+
+            })
+            .catch(function(error) {
+
+                console.error(
+                    "Unable to write exception investigation audit log:",
+                    error
+                );
+
+            });
+
+    }
+
+
+    /* =========================================================
+       INVESTIGATION POPUP
+       ========================================================= */
+
+    function openInvestigation(button) {
+
+        if (!button) {
+
+            return;
+
+        }
+
+
+        const row =
+            button.closest("tr");
+
+
+        if (!row) {
+
+            return;
+
+        }
+
+
+        /* =====================================================
+           GET ROW DATA
+           ===================================================== */
+
+        const key =
+            row.getAttribute(
+                "data-key"
+            );
+
+
+        const result =
+            row.getAttribute(
+                "data-result"
+            );
+
+
+        const serviceName =
+            row.getAttribute(
+                "data-service-name"
+            );
+
+
+        const consumerId =
+            row.getAttribute(
+                "data-consumer-id"
+            );
+
+
+        const consumerName =
+            row.getAttribute(
+                "data-consumer-name"
+            );
+
+
+        const flatNo =
+            row.getAttribute(
+                "data-flat-no"
+            );
+
+
+        const appDate =
+            row.getAttribute(
+                "data-app-date"
+            );
+
+
+        const gatewayDate =
+            row.getAttribute(
+                "data-gateway-date"
+            );
+
+
+        const appAmount =
+            row.getAttribute(
+                "data-app-amount"
+            );
+
+
+        const gatewayAmount =
+            row.getAttribute(
+                "data-gateway-amount"
+            );
+
+
+        const appStatus =
+            row.getAttribute(
+                "data-app-status"
+            );
+
+
+        const gatewayStatus =
+            row.getAttribute(
+                "data-gateway-status"
+            );
+
+
+        const remarks =
+            row.getAttribute(
+                "data-remarks"
+            );
+
+
+        /* =====================================================
+           AUDIT LOG
+           ===================================================== */
+
+        logExceptionInvestigation(
+            key,
+            result
+        );
+
+
+        /* =====================================================
+           POPULATE MODAL
+           ===================================================== */
+
+        document.getElementById(
+            "modalKey"
+        ).innerText =
+            valueOrDash(key);
+
+
+        document.getElementById(
+            "modalResult"
+        ).innerText =
+            valueOrDash(result);
+
+
+        document.getElementById(
+            "modalServiceName"
+        ).innerText =
+            valueOrDash(serviceName);
+
+
+        document.getElementById(
+            "modalConsumerId"
+        ).innerText =
+            valueOrDash(consumerId);
+
+
+        document.getElementById(
+            "modalConsumerName"
+        ).innerText =
+            valueOrDash(consumerName);
+
+
+        document.getElementById(
+            "modalFlatNo"
+        ).innerText =
+            valueOrDash(flatNo);
+
+
+        document.getElementById(
+            "modalAppDate"
+        ).innerText =
+            valueOrDash(appDate);
+
+
+        document.getElementById(
+            "modalGatewayDate"
+        ).innerText =
+            valueOrDash(gatewayDate);
+
+
+        document.getElementById(
+            "modalAppAmount"
+        ).innerText =
+            valueOrDash(appAmount);
+
+
+        document.getElementById(
+            "modalGatewayAmount"
+        ).innerText =
+            valueOrDash(gatewayAmount);
+
+
+        document.getElementById(
+            "modalAppStatus"
+        ).innerText =
+            valueOrDash(appStatus);
+
+
+        document.getElementById(
+            "modalGatewayStatus"
+        ).innerText =
+            valueOrDash(gatewayStatus);
+
+
+        /*
+         * Existing ApplicationRecord does not expose
+         * a separate transaction ID in the exception table.
+         *
+         * The reconciliation key is the transaction ID
+         * for the current application record implementation.
+         */
+
+        document.getElementById(
+            "modalAppTransactionId"
+        ).innerText =
+            valueOrDash(key);
+
+
+        document.getElementById(
+            "modalRemarks"
+        ).innerText =
+            valueOrDash(remarks);
+
+
+        /* =====================================================
+           RESULT BANNER
+           ===================================================== */
+
+        const banner =
+            document.getElementById(
+                "modalResultBanner"
+            );
+
+
+        banner.className =
+            "result-banner alert";
+
+
+        if (
+            result === "MISSING_IN_GATEWAY"
+        ) {
+
+            banner.classList.add(
+                "alert-danger"
+            );
+
+        } else if (
+            result === "STATUS_MISMATCH"
+        ) {
+
+            banner.classList.add(
+                "alert-warning"
+            );
+
+        } else if (
+            result === "AMOUNT_MISMATCH"
+        ) {
+
+            banner.classList.add(
+                "alert-primary"
+            );
+
+        } else {
+
+            banner.classList.add(
+                "alert-secondary"
+            );
+
+        }
+
+
+        /* =====================================================
+           OPEN MODAL
+           ===================================================== */
+
+        const modalElement =
+            document.getElementById(
+                "investigationModal"
+            );
+
+
+        if (
+            typeof window.bootstrap === "undefined"
+        ) {
+
+            alert(
+                "Bootstrap library could not be loaded."
+            );
+
+            return;
+
+        }
+
+
+        const modal =
+            window.bootstrap.Modal.getOrCreateInstance(
+                modalElement
+            );
+
+
+        modal.show();
+
+    }
+
+
+    /* =========================================================
+       SAFE VALUE
+       ========================================================= */
+
+    function valueOrDash(value) {
+
+        if (
+            value === null
+            || value === undefined
+            || value === ""
+            || value === "null"
+            || value === "undefined"
+        ) {
+
+            return "-";
+
+        }
+
+
+        return value;
+
+    }
+
+
+    /* =========================================================
+       INITIALIZE
+       ========================================================= */
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function() {
+
+            filterExceptions("ALL");
+
+            initializeCharts();
+
+        }
+    );
+
+
+    /* =========================================================
+       CHART INITIALIZATION
+       ========================================================= */
+
+    function initializeCharts() {
+
+        if (
+            typeof window.Chart === "undefined"
+        ) {
+
+            console.error(
+                "Chart.js library is not available."
+            );
+
+            return;
+
+        }
+
+
+        /* =====================================================
+           STATUS CHART
+           ===================================================== */
+
+        const statusCanvas =
+            document.getElementById(
+                "statusChart"
+            );
+
+
+        if (statusCanvas) {
+
+            new window.Chart(
+                statusCanvas,
+                {
+                    type: "doughnut",
+
+                    data: {
+
+                        labels: [
+                            "Matched",
+                            "Missing in Gateway",
+                            "Status Mismatch",
+                            "Amount Mismatch"
+                        ],
+
+                        datasets: [
+                            {
+                                data: [
+                                    matched,
+                                    missingInGateway,
+                                    statusMismatch,
+                                    amountMismatch
+                                ]
+                            }
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        plugins: {
+
+                            legend: {
+                                position: "bottom"
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+
+        /* =====================================================
+           APPLICATION VS GATEWAY
+           ===================================================== */
+
+        const comparisonCanvas =
+            document.getElementById(
+                "comparisonChart"
+            );
+
+
+        if (comparisonCanvas) {
+
+            new window.Chart(
+                comparisonCanvas,
+                {
+                    type: "bar",
+
+                    data: {
+
+                        labels: [
+                            "Application",
+                            "Gateway"
+                        ],
+
+                        datasets: [
+                            {
+                                label: "Records",
+
+                                data: [
+                                    totalApplicationRecords,
+                                    totalGatewayRecords
+                                ]
+                            }
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        scales: {
+
+                            y: {
+
+                                beginAtZero: true
+
+                            }
+
+                        },
+
+                        plugins: {
+
+                            legend: {
+
+                                display: false
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+    }
+
+
+    /* =========================================================
+   OPEN MATCHED ENTRIES
+   ========================================================= */
+
+    function openMatchedEntries() {
+
+        const modalElement =
+            document.getElementById("matchedEntriesModal");
+
+        if (!modalElement) {
+
+            console.error(
+                "Matched Entries modal was not found."
+            );
+
+            return;
+
+        }
+
+
+        if (typeof window.bootstrap === "undefined") {
+
+            alert(
+                "Bootstrap library could not be loaded."
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * Reset search every time the modal opens.
+         */
+
+        resetMatchedSearch();
+
+
+        const modal =
+            window.bootstrap.Modal.getOrCreateInstance(
+                modalElement
+            );
+
+
+        modal.show();
+
+    }
+
+
+    /* =========================================================
+       SEARCH MATCHED ENTRIES
+       ========================================================= */
+
+    function searchMatchedEntries() {
+
+        const searchInput =
+            document.getElementById(
+                "matchedSearch"
+            );
+
+
+        if (!searchInput) {
+
+            return;
+
+        }
+
+
+        const searchValue =
+            searchInput.value
+                .trim()
+                .toLowerCase();
+
+
+        const fromDateValue =
+            document.getElementById(
+                "matchedFromDate"
+            ).value;
+
+
+        const toDateValue =
+            document.getElementById(
+                "matchedToDate"
+            ).value;
+
+
+        let visibleCount = 0;
+
+
+        const rows =
+            document.querySelectorAll(
+                ".matched-entry-row"
+            );
+
+
+        rows.forEach(function(row) {
+
+            const rowText =
+                row.innerText.toLowerCase();
+
+
+            const key =
+                (
+                    row.getAttribute(
+                        "data-key"
+                    ) || ""
+                ).toLowerCase();
+
+
+            const serviceName =
+                (
+                    row.getAttribute(
+                        "data-service-name"
+                    ) || ""
+                ).toLowerCase();
+
+
+            const consumerId =
+                (
+                    row.getAttribute(
+                        "data-consumer-id"
+                    ) || ""
+                ).toLowerCase();
+
+
+            const consumerName =
+                (
+                    row.getAttribute(
+                        "data-consumer-name"
+                    ) || ""
+                ).toLowerCase();
+
+
+            const searchMatches =
+                searchValue === ""
+                || rowText.includes(searchValue)
+                || key.includes(searchValue)
+                || serviceName.includes(searchValue)
+                || consumerId.includes(searchValue)
+                || consumerName.includes(searchValue);
+
+
+            let dateMatches = true;
+
+
+            const appDateValue =
+                row.getAttribute(
+                    "data-app-date"
+                );
+
+
+            if (
+                fromDateValue
+                || toDateValue
+            ) {
+
+                const transactionDate =
+                    convertToDate(
+                        appDateValue
+                    );
+
+
+                if (fromDateValue) {
+
+                    const fromDate =
+                        new Date(
+                            fromDateValue
+                        );
+
+                    fromDate.setHours(
+                        0,
+                        0,
+                        0,
+                        0
+                    );
+
+
+                    if (
+                        transactionDate < fromDate
+                    ) {
+
+                        dateMatches = false;
+
+                    }
+
+                }
+
+
+                if (toDateValue) {
+
+                    const toDate =
+                        new Date(
+                            toDateValue
+                        );
+
+                    toDate.setHours(
+                        23,
+                        59,
+                        59,
+                        999
+                    );
+
+
+                    if (
+                        transactionDate > toDate
+                    ) {
+
+                        dateMatches = false;
+
+                    }
+
+                }
+
+            }
+
+
+            if (
+                searchMatches
+                && dateMatches
+            ) {
+
+                row.style.display = "";
+
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+
+        /*
+         * Update displayed count.
+         */
+
+        const visibleCountElement =
+            document.getElementById(
+                "matchedVisibleCount"
+            );
+
+
+        if (visibleCountElement) {
+
+            visibleCountElement.innerText =
+                visibleCount;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       RESET MATCHED SEARCH
+       ========================================================= */
+
+    function resetMatchedSearch() {
+
+        const search =
+            document.getElementById(
+                "matchedSearch"
+            );
+
+
+        const fromDate =
+            document.getElementById(
+                "matchedFromDate"
+            );
+
+
+        const toDate =
+            document.getElementById(
+                "matchedToDate"
+            );
+
+
+        if (search) {
+
+            search.value = "";
+
+        }
+
+
+        if (fromDate) {
+
+            fromDate.value = "";
+
+        }
+
+
+        if (toDate) {
+
+            toDate.value = "";
+
+        }
+
+
+        const rows =
+            document.querySelectorAll(
+                ".matched-entry-row"
+            );
+
+
+        let visibleCount = 0;
+
+
+        rows.forEach(function(row) {
+
+            row.style.display = "";
+
+            visibleCount++;
+
+        });
+
+
+        const visibleCountElement =
+            document.getElementById(
+                "matchedVisibleCount"
+            );
+
+
+        if (visibleCountElement) {
+
+            visibleCountElement.innerText =
+                visibleCount;
+
+        }
+
+    }
+
+    /* =========================================================
+   EXCEPTION SEARCH
+   ========================================================= */
+
+    function searchExceptions() {
+
+        const searchElement =
+            document.getElementById("exceptionSearch");
+
+        const fromDateElement =
+            document.getElementById("exceptionFromDate");
+
+        const toDateElement =
+            document.getElementById("exceptionToDate");
+
+
+        if (!searchElement) {
+            return;
+        }
+
+
+        const searchValue =
+            searchElement.value
+                .trim()
+                .toLowerCase();
+
+
+        const fromDateValue =
+            fromDateElement
+                ? fromDateElement.value
+                : "";
+
+
+        const toDateValue =
+            toDateElement
+                ? toDateElement.value
+                : "";
+
+
+        const rows =
+            document.querySelectorAll(
+                "#exceptionTableBody .exception-row"
+            );
+
+
+        let visibleCount = 0;
+
+
+        rows.forEach(function(row) {
+
+            const key =
+                (
+                    row.getAttribute("data-key")
+                    || ""
+                ).toLowerCase();
+
+
+            const serviceName =
+                (
+                    row.getAttribute(
+                        "data-service-name"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const consumerId =
+                (
+                    row.getAttribute(
+                        "data-consumer-id"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const consumerName =
+                (
+                    row.getAttribute(
+                        "data-consumer-name"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const flatNo =
+                (
+                    row.getAttribute(
+                        "data-flat-no"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const result =
+                (
+                    row.getAttribute(
+                        "data-result"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const applicationStatus =
+                (
+                    row.getAttribute(
+                        "data-app-status"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const gatewayStatus =
+                (
+                    row.getAttribute(
+                        "data-gateway-status"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            const remarks =
+                (
+                    row.getAttribute(
+                        "data-remarks"
+                    )
+                    || ""
+                ).toLowerCase();
+
+
+            /*
+             * Search across all important fields.
+             */
+
+            const searchMatches =
+                searchValue === ""
+                || key.includes(searchValue)
+                || serviceName.includes(searchValue)
+                || consumerId.includes(searchValue)
+                || consumerName.includes(searchValue)
+                || flatNo.includes(searchValue)
+                || result.includes(searchValue)
+                || applicationStatus.includes(searchValue)
+                || gatewayStatus.includes(searchValue)
+                || remarks.includes(searchValue);
+
+
+            /*
+             * Date filtering.
+             */
+
+            let dateMatches = true;
+
+
+            const applicationDate =
+                row.getAttribute(
+                    "data-app-date"
+                );
+
+
+            if (
+                fromDateValue
+                || toDateValue
+            ) {
+
+                const parsedDate =
+                    parseDashboardDate(
+                        applicationDate
+                    );
+
+
+                /*
+                 * If a date filter is applied and the
+                 * transaction date cannot be understood,
+                 * don't display that row.
+                 */
+
+                if (!parsedDate) {
+
+                    dateMatches = false;
+
+                } else {
+
+                    if (fromDateValue) {
+
+                        const fromDate =
+                            new Date(
+                                fromDateValue
+                            );
+
+                        fromDate.setHours(
+                            0,
+                            0,
+                            0,
+                            0
+                        );
+
+
+                        if (
+                            parsedDate < fromDate
+                        ) {
+
+                            dateMatches = false;
+
+                        }
+
+                    }
+
+
+                    if (toDateValue) {
+
+                        const toDate =
+                            new Date(
+                                toDateValue
+                            );
+
+                        toDate.setHours(
+                            23,
+                            59,
+                            59,
+                            999
+                        );
+
+
+                        if (
+                            parsedDate > toDate
+                        ) {
+
+                            dateMatches = false;
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+
+            /*
+             * Display / hide row.
+             */
+
+            if (
+                searchMatches
+                && dateMatches
+            ) {
+
+                row.style.display = "";
+
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+
+        /*
+         * Update visible counter.
+         */
+
+        const counter =
+            document.getElementById(
+                "exceptionVisibleCount"
+            );
+
+
+        if (counter) {
+
+            counter.innerText =
+                visibleCount;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       RESET EXCEPTION SEARCH
+       ========================================================= */
+
+    function resetExceptionSearch() {
+
+        const searchElement =
+            document.getElementById(
+                "exceptionSearch"
+            );
+
+
+        const fromDateElement =
+            document.getElementById(
+                "exceptionFromDate"
+            );
+
+
+        const toDateElement =
+            document.getElementById(
+                "exceptionToDate"
+            );
+
+
+        if (searchElement) {
+
+            searchElement.value = "";
+
+        }
+
+
+        if (fromDateElement) {
+
+            fromDateElement.value = "";
+
+        }
+
+
+        if (toDateElement) {
+
+            toDateElement.value = "";
+
+        }
+
+
+        const rows =
+            document.querySelectorAll(
+                "#exceptionTableBody .exception-row"
+            );
+
+
+        let visibleCount = 0;
+
+
+        rows.forEach(function(row) {
+
+            row.style.display = "";
+
+            visibleCount++;
+
+        });
+
+
+        const counter =
+            document.getElementById(
+                "exceptionVisibleCount"
+            );
+
+
+        if (counter) {
+
+            counter.innerText =
+                visibleCount;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       DATE PARSER
+       ========================================================= */
+
+    function parseDashboardDate(value) {
+
+        if (!value) {
+
+            return null;
+
+        }
+
+
+        /*
+         * First try normal JavaScript date parsing.
+         */
+
+        let parsed =
+            new Date(value);
+
+
+        if (!isNaN(parsed.getTime())) {
+
+            return parsed;
+
+        }
+
+
+        /*
+         * Handle dd/MM/yyyy
+         */
+
+        const slashParts =
+            value.split("/");
+
+
+        if (
+            slashParts.length === 3
+        ) {
+
+            const day =
+                parseInt(
+                    slashParts[0],
+                    10
+                );
+
+
+            const month =
+                parseInt(
+                    slashParts[1],
+                    10
+                ) - 1;
+
+
+            const year =
+                parseInt(
+                    slashParts[2],
+                    10
+                );
+
+
+            parsed =
+                new Date(
+                    year,
+                    month,
+                    day
+                );
+
+
+            if (!isNaN(parsed.getTime())) {
+
+                return parsed;
+
+            }
+
+        }
+
+
+        /*
+         * Handle dd-MM-yyyy
+         */
+
+        const dashParts =
+            value.split("-");
+
+
+        if (
+            dashParts.length === 3
+            && dashParts[0].length <= 2
+        ) {
+
+            const day =
+                parseInt(
+                    dashParts[0],
+                    10
+                );
+
+
+            const month =
+                parseInt(
+                    dashParts[1],
+                    10
+                ) - 1;
+
+
+            const year =
+                parseInt(
+                    dashParts[2],
+                    10
+                );
+
+
+            parsed =
+                new Date(
+                    year,
+                    month,
+                    day
+                );
+
+
+            if (!isNaN(parsed.getTime())) {
+
+                return parsed;
+
+            }
+
+        }
+
+
+        return null;
+
+    }
+
+</script>
+
+
+</body>
+
+</html>
